@@ -1,21 +1,42 @@
-# Requirements Documentation — GitHub Upload Package
 
-This package contains the latest requirements-related Markdown documents for the Teacher & Student Attendance Management System (Multi-School), based on `REQUIREMENTS_GitHub_v222.md`, Version 2.0 dated 26 November 2026.
+# School Attendance System
 
-## Files
+## Project Overview & Problem Solved
+The School Attendance System is a web-based Software Engineering project built to manage school attendance records cleanly and support multi-school usage. It addresses the hassle of manual or disconnected attendance tracking by providing a web interface, structured SQL database scripts, and deployment documentation in one repository.
 
-- `docs/team-roles.md`
-- `docs/requirements/SRS.md`
-- `docs/requirements/user-stories.md`
-- `docs/UML/acceptance-criteria.md`
-- `docs/UML/use-case-description.md`
+## Main Features
+- Multi-school attendance tracking and record management
+- Frontend web application (`index.html`, `START-HERE.html`, `config.js`, and assets)
+- Database setup and multi-school upgrade SQL scripts
+- Deployment support via Netlify and Docker
 
-`docs/requirements/SRS.md` is copied verbatim from the authoritative Version 2.0 source. The supporting documents are organized to match that SRS, including multi-school registration, account-to-school association and strict school-data isolation.
+## Team
+| Name | Role | GitHub Username |
+| --- | --- | --- |
+| Malaika Syed | [Your Role] | `@shehmabaloch-blip` |
+| [Teammate Name] | [Role] | `@[username]` |
+| [Teammate Name] | [Role] | `@[username]` |
 
-## Already submitted separately
+## Tech Stack
+- **Frontend:** HTML, CSS, JavaScript
+- **Database:** Supabase
+- **Hosting & Deployment:** Netlify, Docker
 
-`docs/proposal.md` was a separate task and was already submitted; it is intentionally not duplicated in this package.
+## How to Run
+- **Live Link:** [Insert live deployed URL here]
+- **Local via `index.html`:** Open `index.html` in a web browser (or serve the repository folder with a local server) and check configuration values in `config.js` as needed.
+- **Local via Docker:** Build and run the project image using the repository `Dockerfile` (see `docs/deployment-guide.md` for deployment details).
 
-## Before uploading
+## Database Setup Order
+Run the SQL scripts inside `database/` in this order:
+1. **First:** `database/1-setup-database.sql`
+2. **Second:** `database/3-multi-school-upgrade.sql`
 
-The team-specific roles of members other than the Requirements Engineer are marked for confirmation because their individual assignments were not available in the source information. Confirm those assignments with the team before treating the role table as final.
+## Documentation (`docs/`)
+- [Deployment Guide](docs/deployment-guide.md)
+
+## Known Limitations & AI Assistance
+- [Add any known limitations, such as pending live URL/environment setup or remaining feature polish]
+- Parts of the project setup, documentation, and workflow steps were created with AI assistance and reviewed by the team.
+
+
