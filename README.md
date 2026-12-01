@@ -1,3 +1,4 @@
+
 # School Attendance System
 
 ## Project Overview & Problem Solved
@@ -37,3 +38,5 @@ Run the SQL scripts inside `database/` in this order:
 ## Known Limitations & AI Assistance
 - [Add any known limitations, such as pending live URL/environment setup or remaining feature polish]
 - Parts of the project setup, documentation, and workflow steps were created with AI assistance and reviewed by the team.
+
+
