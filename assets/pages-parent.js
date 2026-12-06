@@ -5,24 +5,45 @@
   const { esc } = App;
 
   /** The absence reason form (parents). Works for a past absent day or an advance notice. */
-  App.reasonForm = ({ studentId, studentName, date, existing, onDone }) => {
+  App.reasonForm = ({ studentId, studentName, date, existing, kind, onDone }) => {
     const today = App.todayStr();
+    // BUG-005: the date can change only for a NEW notice or an advance notice that is being edited.
+    // For a day the child was already marked absent, the date is fixed.
+    const movable = !date || kind === "notice";
     App.formModal({
       title: `Absence reason · ${studentName}`,
       submitText: existing ? "Update reason" : "Send reason",
       values: { absence_date: date || today, reason: existing || "" },
       fields: [
         { name: "absence_date", label: "Date of absence", type: "date", required: true, full: true,
-          help: date ? "" : "Choose today or a later date to inform the school in advance." },
+          help: !date ? "Choose today or a later date to inform the school in advance."
+              : movable ? "Changing the date moves this notice to the new date. It does not create a second one." : "" },
         { name: "reason", label: "Reason for absence", type: "textarea", required: true, placeholder: "e.g. Fever, doctor's appointment, family function…" },
       ],
       onSubmit: async (v) => {
-        const row = { student_id: studentId, absence_date: v.absence_date, reason: v.reason };
-        await App.q(App.sb.from("absence_reasons").upsert(row, { onConflict: "student_id,absence_date" }));
-        App.toast("Reason sent to the school", "ok");
+        if (date && movable && v.absence_date !== date) {
+          // BUG-005: MOVE the existing notice to the new date (update that row), instead of inserting a second one.
+          let moved;
+          try {
+            moved = await App.q(App.sb.from("absence_reasons").update({ absence_date: v.absence_date, reason: v.reason })
+              .eq("student_id", studentId).eq("absence_date", date).select());
+          } catch (err) {
+            if (/duplicate key|absence_reasons_student_id_absence_date_key/i.test(App.errMsg(err)))
+              throw new Error("You already have a notice for that date. Please edit that one instead.");
+            throw err;
+          }
+          if (!moved.length) throw new Error("This notice cannot be moved.");
+          App.toast("Notice moved to the new date", "ok");
+        } else {
+          const row = { student_id: studentId, absence_date: date || v.absence_date, reason: v.reason };
+          await App.q(App.sb.from("absence_reasons").upsert(row, { onConflict: "student_id,absence_date" }));
+          App.toast("Reason sent to the school", "ok");
+        }
         onDone();
       },
     });
+    // a day the child was already marked absent keeps its date
+    if (date && !movable) { const d = document.querySelector('#modal-root input[name="absence_date"]'); if (d) d.readOnly = true; }
   };
 
   /* ============================ PARENT HOME ============================ */
@@ -156,7 +177,7 @@
           } catch (err) { App.toast(App.errMsg(err), "err"); }
           return;
         }
-        App.reasonForm({ studentId: s, studentName: r.full_name, date: r.att_date, existing: r.reason, onDone: () => App.route() });
+        App.reasonForm({ studentId: s, studentName: r.full_name, date: r.att_date, existing: r.reason, kind: r.kind, onDone: () => App.route() });
       };
     },
   });

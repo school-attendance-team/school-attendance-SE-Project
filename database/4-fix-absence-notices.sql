@@ -7,6 +7,9 @@
 --          report after the student had been marked Present or Late.
 --  BUG-004  A parent could not withdraw an advance absence notice (there was
 --          no delete rule for parents at all).
+--  BUG-005  Editing the date of an advance notice created a SECOND notice
+--          (and the database silently refused to change the date of a row).
+--          A parent can now MOVE a notice to another date: no duplicate.
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
@@ -60,3 +63,44 @@ create policy reason_delete on public.absence_reasons for delete using (
                     and a.att_date   = absence_reasons.absence_date
                     and a.status = 'absent')
 );
+
+
+-- ---------------------------------------------------------------------
+-- BUG-005: a parent may MOVE an advance notice to another date
+--   Before : on UPDATE the date was forced back to its old value, so the web
+--            page had to INSERT a new row for the new date -> two notices.
+--   After  : a parent may change the date of their own child's notice when
+--              * the notice does not explain a recorded absence, and
+--              * the new date is today or later (or a day the child was
+--                marked absent) - the same rule that applies to a new notice.
+--            The child can never be changed. Administrators keep the date fixed.
+--            Moving onto a date that already has a notice is refused by the
+--            unique rule (student + date), so a duplicate is impossible.
+-- ---------------------------------------------------------------------
+create or replace function public.reason_before() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.reason := btrim(new.reason);
+  if tg_op = 'UPDATE' then
+    new.student_id := old.student_id;                          -- the child never changes
+    if auth.uid() is not null and not public.is_admin() then
+      if new.absence_date <> old.absence_date and exists (
+           select 1 from student_attendance a where a.student_id = old.student_id
+             and a.att_date = old.absence_date and a.status = 'absent') then
+        raise exception 'This reason belongs to a recorded absence, so its date cannot be changed.';
+      end if;
+    else
+      new.absence_date := old.absence_date;                    -- administrators: date stays fixed
+    end if;
+  end if;
+  if auth.uid() is not null and not public.is_admin() then
+    if new.absence_date < public.school_today() and not exists (
+         select 1 from student_attendance a where a.student_id = new.student_id
+           and a.att_date = new.absence_date and a.status = 'absent') then
+      raise exception 'A reason can only be added for a day your child was marked absent, or for today / a future date.';
+    end if;
+    new.submitted_by := auth.uid();
+  end if;
+  new.updated_at := now();
+  return new;
+end $$;

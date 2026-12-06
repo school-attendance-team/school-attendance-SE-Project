@@ -5,6 +5,8 @@
 --          report once the student has been marked Present or Late.
 --  BUG-004  A parent must be able to withdraw an advance notice, but only
 --          their own child's, and not the reason for a recorded absence.
+--  BUG-005  Changing the date of an advance notice must MOVE it, never
+--          create a second notice.
 --
 --  Unlike the isolation tests, this file reports ALL failures together
 --  at the end (exit code non-zero if any check failed).
@@ -17,7 +19,7 @@
 --         -f database/3-multi-school-upgrade.sql \
 --         -f database/4-fix-absence-notices.sql \
 --         -f tests/absence_notice_fixes_test.sql
---  Without file 4 the checks marked (BUG-003) and (BUG-004) FAIL; with it all pass.
+--  Without file 4 the checks marked (BUG-003), (BUG-004), (BUG-005) FAIL; with it all pass.
 --
 --  WARNING: never run on the real Supabase project (see the warning in tests/multi_school_isolation_test.sql).
 -- =====================================================================
@@ -64,10 +66,12 @@ declare
   oth  uuid := '00000000-0000-0000-0000-0000000f2001';   -- administrator of another school
   par1 uuid := '00000000-0000-0000-0000-0000000f3001';   -- parent of Kid One
   par2 uuid := '00000000-0000-0000-0000-0000000f4001';   -- parent of Kid Two
-  kid1 uuid; kid2 uuid;
+  kid1 uuid; kid2 uuid; r text;
   d0 date := public.school_today();
   d1 date := public.school_today() + 1;
   dm date := public.school_today() - 1;
+  d2 date := public.school_today() + 2;
+  d3 date := public.school_today() + 3;
 begin
   -- ---------- set-up: one school, one class, two children, two parents ----------
   insert into auth.users (id, email, raw_user_meta_data) values
@@ -121,6 +125,45 @@ begin
   perform t.run(adm, format($q$insert into student_attendance(student_id,att_date,status) values (%L,%L,'absent')$q$, kid1, dm));
   perform t.soft('parent cannot delete the reason of a past day the child was marked absent',
     t.run(par1, format($q$delete from absence_reasons where student_id=%L and absence_date=%L$q$, kid1, dm)) = 'OK:0');
+
+
+  -- ---------- BUG-005: moving a notice instead of duplicating it (Kid Two / Parent Two) ----------
+  perform t.soft('parent sends an advance notice for tomorrow (Kid Two)',
+    t.run(par2, format($q$insert into absence_reasons(student_id,absence_date,reason) values (%L,%L,'Wedding')$q$, kid2, d1)) = 'OK:1');
+  perform t.soft('(BUG-005) parent moves the notice to another date',
+    t.run(par2, format($q$update absence_reasons set absence_date=%L, reason='Wedding moved' where student_id=%L and absence_date=%L$q$, d2, kid2, d1)) = 'OK:1');
+  perform t.soft('(BUG-005) afterwards there is exactly ONE notice, on the new date, with the new reason',
+    (select count(*)::text || '/' || min(absence_date::text) || '/' || min(reason) from absence_reasons where student_id = kid2)
+      = '1/' || d2::text || '/Wedding moved');
+  perform t.soft('(BUG-005) the report lists the moved notice once, on the new date only',
+    t.val(adm, format($q$select count(*)::text||'/'||min(att_date::text) from absences_report(%L,%L) where student_id=%L$q$, d0, d3, kid2)) = '1/' || d2::text);
+  perform t.soft('a notice cannot be moved to a past date',
+    left(t.run(par2, format($q$update absence_reasons set absence_date=%L where student_id=%L and absence_date=%L$q$, dm, kid2, d2)), 3) = 'ERR');
+
+  perform t.run(par2, format($q$insert into absence_reasons(student_id,absence_date,reason) values (%L,%L,'Second')$q$, kid2, d3));
+  perform t.soft('a notice cannot be moved onto a date that already has a notice (no duplicate)',
+    left(t.run(par2, format($q$update absence_reasons set absence_date=%L where student_id=%L and absence_date=%L$q$, d3, kid2, d2)), 3) = 'ERR');
+  perform t.soft('still exactly two notices after the refused move',
+    (select count(*) from absence_reasons where student_id = kid2) = 2);
+  perform t.run(par2, format($q$delete from absence_reasons where student_id=%L and absence_date=%L$q$, kid2, d3));
+
+  perform t.soft('another parent cannot move this notice',
+    t.run(par1, format($q$update absence_reasons set absence_date=%L where student_id=%L and absence_date=%L$q$, d3, kid2, d2)) = 'OK:0');
+  r := t.run(par2, format($q$update absence_reasons set student_id=%L where student_id=%L and absence_date=%L$q$, kid1, kid2, d2));
+  perform t.soft('the child of a notice can never be changed',
+    r = 'OK:1'
+    and (select count(*) from absence_reasons where student_id = kid1 and absence_date = d2) = 0
+    and (select count(*) from absence_reasons where student_id = kid2 and absence_date = d2) = 1);
+  r := t.run(adm, format($q$update absence_reasons set absence_date=%L, reason='Admin edit' where student_id=%L and absence_date=%L$q$, d3, kid2, d2));
+  perform t.soft('an administrator editing a reason keeps its date fixed',
+    r = 'OK:1'
+    and (select count(*) from absence_reasons where student_id = kid2 and absence_date = d2 and reason = 'Admin edit') = 1
+    and (select count(*) from absence_reasons where student_id = kid2 and absence_date = d3) = 0);
+
+  perform t.run(par2, format($q$insert into absence_reasons(student_id,absence_date,reason) values (%L,%L,'Fever')$q$, kid2, d0));
+  perform t.run(adm,  format($q$insert into student_attendance(student_id,att_date,status) values (%L,%L,'absent')$q$, kid2, d0));
+  perform t.soft('a reason that explains a recorded absence cannot be moved to another date',
+    left(t.run(par2, format($q$update absence_reasons set absence_date=%L where student_id=%L and absence_date=%L$q$, d1, kid2, d0)), 3) = 'ERR');
 
   -- ---------- who must NOT be able to delete ----------
   perform t.run(par1, format($q$insert into absence_reasons(student_id,absence_date,reason) values (%L,%L,'Trip')$q$, kid1, d1));
