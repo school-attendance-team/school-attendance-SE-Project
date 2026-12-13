@@ -1,0 +1,19 @@
+# =====================================================================
+#  Security headers for Netlify (Netlify reads this file from the root of
+#  the published folder).  BUG-010.
+#
+#  ENFORCED NOW (cannot break the application):
+#    X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy
+#
+#  Content-Security-Policy is in REPORT-ONLY mode first: the browser does not
+#  block anything, it only lists problems in the DevTools console.  After the
+#  tester has used every screen and the console shows NO violations, change
+#  the name  Content-Security-Policy-Report-Only  to  Content-Security-Policy
+#  and deploy again.   (frame-ancestors is enforced by X-Frame-Options above.)
+# =====================================================================
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
