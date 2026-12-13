@@ -450,7 +450,7 @@
   function renderFatal(msg, e) {
     document.getElementById("app").innerHTML = `
       <div class="card setup-box"><h1>Problem</h1><div class="notice err" style="margin:14px 0">${esc(msg)}${e ? "<br><small>" + esc(App.errMsg(e)) + "</small>" : ""}</div>
-      <button class="btn" onclick="App.logout()">Log out</button> <button class="btn" onclick="location.reload()">Try again</button></div>`;
+      <button class="btn" data-act="logout">Log out</button> <button class="btn" data-act="reload">Try again</button></div>`;
   }
 
   function renderPending() {
@@ -460,7 +460,7 @@
         <p>Hello <b>${esc(App.profile.full_name || "")}</b>, you are registered as <code>${esc(App.profile.email)}</code>.</p>
         <div class="notice warn" style="margin:14px 0">Your account is in <b>${esc(App.settings.school_name)}</b> but does not have a role yet. Please ask the school administrator to add you as a
         <b>Teacher</b> or <b>Parent</b> using exactly this email address. Your dashboard will then appear automatically.</div>
-        <button class="btn btn-primary" id="pend-refresh">Check again</button> <button class="btn" onclick="App.logout()">Log out</button>
+        <button class="btn btn-primary" id="pend-refresh">Check again</button> <button class="btn" data-act="logout">Log out</button>
       </div>`;
     document.getElementById("pend-refresh").onclick = boot;
   }
@@ -486,7 +486,7 @@
             </form>
           </div>
         </div>
-        <div style="margin-top:18px"><button class="btn" onclick="App.logout()">Log out</button></div>
+        <div style="margin-top:18px"><button class="btn" data-act="logout">Log out</button></div>
       </div>`;
     document.getElementById("ns-refresh").onclick = boot;
     const f = document.getElementById("ns-form");

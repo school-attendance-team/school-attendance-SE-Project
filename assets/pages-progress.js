@@ -103,7 +103,7 @@
     const tot = rows.reduce((a, r) => ({ p: a.p + r.present, l: a.l + r.late, a: a.a + r.absent }), { p: 0, l: 0, a: 0 });
     body.innerHTML = `
       <div class="toolbar">${monthNav(month)}<div class="grow"></div>
-        <button class="btn" id="csv">Export CSV</button><button class="btn" onclick="window.print()">Print</button></div>
+        <button class="btn" id="csv">Export CSV</button><button class="btn" data-act="print">Print</button></div>
       ${App.printHeader("Class attendance progress", App.fmtMonth(month))}
       <div class="stats">${statCard("Classes", rows.length)}${statCard("All classes · " + App.fmtMonth(month), App.pctHtml(pctOf(tot.p, tot.l, tot.a)))}${statCard("Absences", tot.a, "student-days this month")}</div>
       <div class="card"><div class="table-wrap">${rows.length ? `<table>
@@ -141,7 +141,7 @@
 
     body.innerHTML = `
       <div class="toolbar"><a class="btn" href="#/progress?tab=classes&month=${month}">← ${isAdmin ? "All classes" : "Back"}</a>${monthNav(month)}<div class="grow"></div>
-        <button class="btn" id="csv">Export CSV</button><button class="btn" onclick="window.print()">Print</button></div>
+        <button class="btn" id="csv">Export CSV</button><button class="btn" data-act="print">Print</button></div>
       ${App.printHeader(`${cls.name} – attendance`, App.fmtMonth(month))}
       <div class="stats">${statCard(cls.name, App.pctHtml(pctOf(tp, tl, ta)), App.fmtMonth(month))}${statCard("Students", report.length)}${statCard("Days marked", markedDays.size)}${statCard("Absences", ta, "student-days")}</div>
       <div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Students</h2></div><div class="table-wrap">${report.length ? `<table>
@@ -178,7 +178,7 @@
       <div class="toolbar">
         <label class="field">Class<select id="cls">${App.options(classes, classId)}</select></label>
         <label class="field">Student<select id="stu">${App.options(students, student && student.id, { label: (s) => (s.roll_no ? s.roll_no + ". " : "") + s.full_name, placeholder: "— Choose a student —" })}</select></label>
-        ${student ? monthNav(month) : ""}<div class="grow"></div>${student ? '<button class="btn" onclick="window.print()">Print</button>' : ""}
+        ${student ? monthNav(month) : ""}<div class="grow"></div>${student ? '<button class="btn" data-act="print">Print</button>' : ""}
       </div>
       ${student ? App.printHeader(student.full_name + " – attendance", App.fmtMonth(month)) : ""}
       <div id="stu-body">${student ? "" : `<div class="card empty">Choose a student to see the full attendance history.</div>`}</div>`;
@@ -206,7 +206,7 @@
       const days = await App.q(App.sb.rpc("teacher_days", { p_teacher_id: detail.teacher_id, p_from: start, p_to: end }));
       if (stale()) return;
       body.innerHTML = `
-        <div class="toolbar"><a class="btn" href="#/progress?tab=teachers&month=${month}">← All teachers</a>${monthNav(month)}<div class="grow"></div><button class="btn" onclick="window.print()">Print</button></div>
+        <div class="toolbar"><a class="btn" href="#/progress?tab=teachers&month=${month}">← All teachers</a>${monthNav(month)}<div class="grow"></div><button class="btn" data-act="print">Print</button></div>
         ${App.printHeader(detail.full_name + " – attendance", App.fmtMonth(month))}
         <div class="stats">${statCard(detail.full_name, App.pctHtml(detail.percentage), App.fmtMonth(month))}${statCard("Present", detail.present)}${statCard("Late", detail.late)}${statCard("Absent", detail.absent)}${statCard("On leave", detail.on_leave, "not counted against the teacher")}</div>
         <div class="card"><div class="table-wrap">${days.length ? `<table><thead><tr><th>Date</th><th>Status</th><th>Check-in</th><th>Reason / note</th></tr></thead>
@@ -217,7 +217,7 @@
     }
 
     body.innerHTML = `
-      <div class="toolbar">${monthNav(month)}<div class="grow"></div><button class="btn" id="csv">Export CSV</button><button class="btn" onclick="window.print()">Print</button></div>
+      <div class="toolbar">${monthNav(month)}<div class="grow"></div><button class="btn" id="csv">Export CSV</button><button class="btn" data-act="print">Print</button></div>
       ${App.printHeader("Teacher attendance progress", App.fmtMonth(month))}
       <div class="card"><div class="table-wrap">${rows.length ? `<table>
         <thead><tr><th>Teacher</th><th class="num">Present</th><th class="num">Late</th><th class="num">Absent</th><th class="num">On leave</th><th style="min-width:170px">Attendance</th><th></th></tr></thead>
