@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check required project files
+        run: |
+          for file in index.html config.js Dockerfile README.md database/1-setup-database.sql database/3-multi-school-upgrade.sql; do
+            if [ ! -f "$file" ]; then
+              echo "Missing required file: $file"
+              exit 1
+            fi
+          done
+          echo "All core files present."
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validate JavaScript syntax
+        run: |
+          node --check config.js
+          for js_file in assets/*.js; do
+            if [ -f "$js_file" ]; then
+              node --check "$js_file"
+            fi
+          done
+          echo "JavaScript syntax check passed."
+
+      - name: Validate SQL files are non-empty
+        run: |
+          for sql_file in database/*.sql; do
+            if [ ! -s "$sql_file" ]; then
+              echo "SQL file is empty: $sql_file"
+              exit 1
+            fi
+          done
+          echo "SQL files check passed."
+
+      - name: Build Docker image
+        run: docker build -t school-attendance-ci .
