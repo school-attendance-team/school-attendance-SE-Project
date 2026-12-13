@@ -1,4 +1,3 @@
-
 # School Attendance System
 
 ## Project Overview & Problem Solved
@@ -11,11 +10,15 @@ The School Attendance System is a web-based Software Engineering project built t
 - Deployment support via Netlify and Docker
 
 ## Team
-| Name | Role | GitHub Username |
+**Instructor:** Dr. Syed Muhammad Junaid Hassan
+
+| Name | Role | GitHub |
 | --- | --- | --- |
-| Malaika Syed | [Your Role] | `@shehmabaloch-blip` |
-| [Teammate Name] | [Role] | `@[username]` |
-| [Teammate Name] | [Role] | `@[username]` |
+| Malaika Syed | Deployment & Documentation Lead | `@shehmabaloch-blip` |
+| Seemal Aziz | Requirements Engineer | Team Member |
+| Shah Fahad | System Architecture & Development | Team Member |
+| Hammad Khan | Testing & Quality Assurance | Team Member |
+| Farooq | Testing & Quality Assurance | Team Member |
 
 ## Tech Stack
 - **Frontend:** HTML, CSS, JavaScript
@@ -23,7 +26,7 @@ The School Attendance System is a web-based Software Engineering project built t
 - **Hosting & Deployment:** Netlify, Docker
 
 ## How to Run
-- **Live Link:** [Insert live deployed URL here]
+- **Live Link:** https://school-attendance-se-project.netlify.app/
 - **Local via `index.html`:** Open `index.html` in a web browser (or serve the repository folder with a local server) and check configuration values in `config.js` as needed.
 - **Local via Docker:** Build and run the project image using the repository `Dockerfile` (see `docs/deployment-guide.md` for deployment details).
 
@@ -36,7 +39,7 @@ Run the SQL scripts inside `database/` in this order:
 - [Deployment Guide](docs/deployment-guide.md)
 
 ## Known Limitations & AI Assistance
-- [Add any known limitations, such as pending live URL/environment setup or remaining feature polish]
+- Advanced reporting exports and automated email notifications are outside the current scope of this release.
 - Parts of the project setup, documentation, and workflow steps were created with AI assistance and reviewed by the team.
 
 
